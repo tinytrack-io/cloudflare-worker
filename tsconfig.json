@@ -1,0 +1,25 @@
+{
+	"compilerOptions": {
+		"target": "es2024",
+		"lib": ["es2024"],
+		"module": "es2022",
+		"moduleResolution": "Bundler",
+		"resolveJsonModule": true,
+		"allowJs": true,
+		"checkJs": false,
+		"noEmit": true,
+		"isolatedModules": true,
+		"allowSyntheticDefaultImports": true,
+		"forceConsistentCasingInFileNames": true,
+		"strict": true,
+		"skipLibCheck": true,
+		// tsup's dts worker injects a baseUrl, which TS 6 flags as deprecated.
+		"ignoreDeprecations": "6.0",
+		// Published-library posture: compile against the generic Workers runtime
+		// types, not a wrangler-generated worker-configuration.d.ts tied to this
+		// repo's own wrangler.jsonc.
+		"types": ["@cloudflare/workers-types"]
+	},
+	"exclude": ["test", "dist"],
+	"include": ["src/**/*.ts", "tsup.config.ts"]
+}

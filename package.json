@@ -1,0 +1,55 @@
+{
+  "name": "@tinytrack/cloudflare-worker",
+  "version": "0.1.0",
+  "description": "Zero-code TinyTrack analytics for Cloudflare: transparent proxy Worker with server-side pageviews, auto-injected tracker, and first-party ad-block-resistant endpoints.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "start": "wrangler dev",
+    "test": "vitest run --silent",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "keywords": [
+    "tinytrack",
+    "analytics",
+    "cloudflare",
+    "cloudflare-workers",
+    "web-analytics",
+    "server-side-tracking",
+    "htmlrewriter",
+    "privacy"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinytrack/tinytrack-cloudflare-worker.git"
+  },
+  "homepage": "https://tinytrack.io",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.16.11",
+    "@cloudflare/workers-types": "^5.20260828.1",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.8",
+    "wrangler": "^4.96.0"
+  }
+}
