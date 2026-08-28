@@ -1,0 +1,53 @@
+{
+	"name": "@tinytrack/vercel",
+	"version": "0.1.0",
+	"description": "TinyTrack analytics for Vercel. Edge Middleware for server-side pageviews plus first-party tracker and beacon endpoints, with a reverse-proxy mode that also injects the tracker tag.",
+	"type": "module",
+	"main": "./dist/index.js",
+	"module": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsup",
+		"test": "vitest run --silent",
+		"typecheck": "tsc --noEmit",
+		"prepublishOnly": "npm run typecheck && npm run build"
+	},
+	"keywords": [
+		"tinytrack",
+		"analytics",
+		"vercel",
+		"edge-middleware",
+		"nextjs",
+		"web-analytics",
+		"server-side-tracking",
+		"privacy"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/tinytrack-io/tinytrack-vercel.git"
+	},
+	"homepage": "https://tinytrack.io",
+	"license": "MIT",
+	"engines": {
+		"node": ">=18"
+	},
+	"devDependencies": {
+		"@types/node": "^24.10.1",
+		"tsup": "^8.5.1",
+		"typescript": "^6.0.3",
+		"vitest": "^4.1.8"
+	}
+}
