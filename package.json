@@ -1,7 +1,7 @@
 {
   "name": "@tinytrack/cloudflare-worker",
-  "version": "0.1.0",
-  "description": "Zero-code TinyTrack analytics for Cloudflare: transparent proxy Worker with server-side pageviews, auto-injected tracker, and first-party ad-block-resistant endpoints.",
+  "version": "0.1.1",
+  "description": "Tinytrack analytics worker for Cloudflare based deployments. Use this to track server side events, this package will pass-through requests to tinytrack.io",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -40,7 +40,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tinytrack/tinytrack-cloudflare-worker.git"
+    "url": "git+https://github.com/tinytrack-io/tinytrack-cloudflare-worker.git"
   },
   "homepage": "https://tinytrack.io",
   "license": "MIT",
