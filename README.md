@@ -18,7 +18,7 @@ Responses pass through tinytrack analytics.
 
 ### 1. Setup
 ```sh
-git clone https://github.com/tinytrack/tinytrack-cloudflare-worker
+git clone https://github.com/tinytrack-io/tinytrack-cloudflare-worker
 cd tinytrack-cloudflare-worker
 npm install
 npx wrangler login
