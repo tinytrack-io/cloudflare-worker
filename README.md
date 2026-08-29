@@ -14,9 +14,9 @@ Setup:
 1. Set your website id.
    1. Go to: **Workers & Pages**
    2. Open: **tinytrack-cloudflare-worker -> Settings -> Variables**: set `TINYTRACK_WEBSITE_ID` (TinyTrack **Settings → Tracking**)
-2. Route it over your site — **Domains → Add Route**, e.g. `example.com/*` (see [Cloudflare configuration](#4-cloudflare-configuration)).
+2. Route it over your site: **Domains → Add Route**, e.g. `example.com/*` (see [Cloudflare configuration](#4-cloudflare-configuration)).
 
-You can reduce the number of requests to your worker by excluding assets — see [Reducing Worker invocations](#reducing-worker-invocations).
+You can reduce the number of requests to your worker by excluding assets, see [Reducing Worker invocations](#reducing-worker-invocations).
 
 ## Install (manual)
 
@@ -60,7 +60,7 @@ To add exclusions:
 4. Add routes you want to exclude with **Add Route**
 5. Worker should be **None**
 
-Route patterns match path prefixes only (no file extensions) and a route without a Worker negates broader patterns — see the [Workers routes docs](https://developers.cloudflare.com/workers/configuration/routing/routes/).
+Route patterns match path prefixes only (no file extensions) and a route without a Worker negates broader patterns, see the [Workers routes docs](https://developers.cloudflare.com/workers/configuration/routing/routes/).
 
 Example exclusions:
 - `example.com/_app/immutable/*` (SvelteKit)
@@ -82,7 +82,7 @@ Route patterns cannot match file extensions (`*.jpg` is invalid), only path pref
 | `TINYTRACK_PATH_PREFIX` | `/_tinytrack` | First-party paths the worker serves itself. |
 | `TINYTRACK_DEBUG` | `"false"` | `"true"` = step-by-step debug logs for HTML document requests. |
 
-Only `TINYTRACK_WEBSITE_ID` is declared in `wrangler.jsonc`, so it is the only field shown on the one-click deploy setup page. The optional vars fall back to the defaults above; to override one, add it in **Workers & Pages → Settings → Variables** (kept across deploys — the config sets `keep_vars`) or to the `vars` block in `wrangler.jsonc`.
+Only `TINYTRACK_WEBSITE_ID` is declared in `wrangler.jsonc`, so it is the only field shown on the one-click deploy setup page. The optional vars fall back to the defaults above; to override one, add it in **Workers & Pages → Settings → Variables** (kept across deploys, the config sets `keep_vars`) or to the `vars` block in `wrangler.jsonc`.
 
 
 ## What gets tracked
