@@ -6,7 +6,7 @@ A transparent proxy that counts pageviews server-side, auto-injects the TinyTrac
 
 ## Install
 
-Cloudflare clones this repo into your GitHub/GitLab account, creates the Worker, and sets up CI so pushes to your copy auto-deploy.
+Cloudflare clones this repo and sets up the worker.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/tinytrack-io/cloudflare-worker)
 
