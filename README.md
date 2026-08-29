@@ -2,12 +2,7 @@
 
 [TinyTrack](https://tinytrack.io) analytics worker for Cloudflare based deployments.
 
-This worker has the following objectives:
-- counts every page view server-side
-- auto-injects the TinyTrack script - used for clicks, scroll depth, goals, SPA navigations, and session time
-- serves the tracker and beacons first-party - (`/_tinytrack/*`)
-
-Responses pass through tinytrack analytics.
+A transparent proxy that counts pageviews server-side, auto-injects the TinyTrack script, and serves the tracker and beacons first-party.
 
 ## Install
 
@@ -17,9 +12,9 @@ Cloudflare clones this repo into your GitHub/GitLab account, creates the Worker,
 
 Setup:
 1. Set your website id.
-   2. Go to: **Workers & Pages**
-   3. Open: **tinytrack-cloudflare-worker -> Settings -> Variables**: set `TINYTRACK_WEBSITE_ID` (TinyTrack **Settings → Tracking**)
-2. Route it over your site — **Domains → Add Route**, e.g. `example.com/*` (see [Cloudflare configuration](#cloudflare-configuration)).
+   1. Go to: **Workers & Pages**
+   2. Open: **tinytrack-cloudflare-worker -> Settings -> Variables**: set `TINYTRACK_WEBSITE_ID` (TinyTrack **Settings → Tracking**)
+2. Route it over your site — **Domains → Add Route**, e.g. `example.com/*` (see [Cloudflare configuration](#4-cloudflare-configuration)).
 
 You can reduce the number of requests to your worker by excluding assets — see [Reducing Worker invocations](#reducing-worker-invocations).
 
