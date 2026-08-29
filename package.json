@@ -1,6 +1,6 @@
 {
   "name": "@tinytrack/cloudflare-worker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tinytrack analytics worker for Cloudflare based deployments. Use this to track server side events, this package will pass-through requests to tinytrack.io",
   "type": "module",
   "main": "./dist/index.js",
@@ -40,7 +40,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tinytrack-io/tinytrack-cloudflare-worker.git"
+    "url": "git+https://github.com/tinytrack-io/cloudflare-worker.git"
+  },
+  "cloudflare": {
+    "bindings": {
+      "TINYTRACK_WEBSITE_ID": {
+        "description": "Your TinyTrack website id, found under [Settings → Tracking](https://tinytrack.io)."
+      }
+    }
   },
   "homepage": "https://tinytrack.io",
   "license": "MIT",

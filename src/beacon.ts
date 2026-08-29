@@ -1,4 +1,4 @@
-import { Config } from './config';
+import { API_URL } from './config';
 import { CfGeo } from './types';
 
 /**
@@ -7,7 +7,7 @@ import { CfGeo } from './types';
  * visitor's real IP and geo. Geo must ride in the body because the ingest
  * endpoint's own cf describes this worker's subrequest, not the visitor.
  */
-export async function forwardBeacon(request: Request, cfg: Config): Promise<Response> {
+export async function forwardBeacon(request: Request): Promise<Response> {
 	const bodyText = await request.text();
 	const cf = request.cf as CfGeo | undefined;
 
@@ -39,7 +39,7 @@ export async function forwardBeacon(request: Request, cfg: Config): Promise<Resp
 	if (ip) headers['X-TinyTrack-IP'] = ip;
 
 	try {
-		const upstream = await fetch(cfg.apiUrl, {
+		const upstream = await fetch(API_URL, {
 			method: 'POST',
 			headers,
 			body: outBody,

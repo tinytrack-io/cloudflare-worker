@@ -1,7 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serveTrackerAsset } from '../src/tracker-asset';
-import { API_ORIGIN, configFor, mockFetch } from './helpers';
+import { API_ORIGIN, mockFetch } from './helpers';
 
 const SCRIPT_BODY = '(function(){/* tracker */})();';
 
@@ -9,18 +9,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 // caches.default persists across tests in a file, so each test uses its own
 // upstream URL to avoid cache hits leaking between cases.
-function cfgWithTracker(name: string) {
-	const url = `${API_ORIGIN}/${name}.js`;
-	return { url, cfg: { ...configFor(), trackerUpstreamUrl: url } };
+function trackerUrl(name: string): string {
+	return `${API_ORIGIN}/${name}.js`;
 }
 
 describe('serveTrackerAsset', () => {
 	it('fetches upstream once, then serves from the cache', async () => {
-		const { url, cfg } = cfgWithTracker('tracker-cached');
+		const url = trackerUrl('tracker-cached');
 		const { calls } = mockFetch({ [url]: () => new Response(SCRIPT_BODY) });
 
 		const ctx1 = createExecutionContext();
-		const first = await serveTrackerAsset(cfg, ctx1);
+		const first = await serveTrackerAsset(ctx1, url);
 		expect(first.status).toBe(200);
 		expect(await first.text()).toBe(SCRIPT_BODY);
 		expect(first.headers.get('content-type')).toContain('application/javascript');
@@ -28,7 +27,7 @@ describe('serveTrackerAsset', () => {
 		await waitOnExecutionContext(ctx1); // let cache.put settle
 
 		const ctx2 = createExecutionContext();
-		const second = await serveTrackerAsset(cfg, ctx2);
+		const second = await serveTrackerAsset(ctx2, url);
 		expect(second.status).toBe(200);
 		expect(await second.text()).toBe(SCRIPT_BODY);
 		await waitOnExecutionContext(ctx2);
@@ -37,18 +36,18 @@ describe('serveTrackerAsset', () => {
 	});
 
 	it('returns an uncached 502 when the upstream errors', async () => {
-		const { url, cfg } = cfgWithTracker('tracker-500');
+		const url = trackerUrl('tracker-500');
 		mockFetch({ [url]: () => new Response('boom', { status: 500 }) });
 
 		const ctx = createExecutionContext();
-		const response = await serveTrackerAsset(cfg, ctx);
+		const response = await serveTrackerAsset(ctx, url);
 		expect(response.status).toBe(502);
 		expect(response.headers.get('cache-control')).toBe('no-store');
 		await waitOnExecutionContext(ctx);
 	});
 
 	it('returns 502 when the upstream is unreachable', async () => {
-		const { url, cfg } = cfgWithTracker('tracker-down');
+		const url = trackerUrl('tracker-down');
 		mockFetch({
 			[url]: () => {
 				throw new Error('down');
@@ -56,7 +55,7 @@ describe('serveTrackerAsset', () => {
 		});
 
 		const ctx = createExecutionContext();
-		const response = await serveTrackerAsset(cfg, ctx);
+		const response = await serveTrackerAsset(ctx, url);
 		expect(response.status).toBe(502);
 		await waitOnExecutionContext(ctx);
 	});

@@ -7,23 +7,25 @@
 	"observability": {
 		"enabled": true,
 		"head_sampling_rate": 0.01,
-		"logs": { "enabled": true, "head_sampling_rate": 0.01, "persist": true, "invocation_logs": true },
-		"traces": { "enabled": true, "persist": true, "head_sampling_rate": 0.01 }
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 0.01,
+			"persist": true,
+			"invocation_logs": true
+		},
+		"traces": {
+			"enabled": true,
+			"persist": true,
+			"head_sampling_rate": 0.01
+		},
+		"redact_query_string": false
 	},
-	// Replace with your own domain. Required for `wrangler dev`: without a real
-	// host, the transparent `fetch(request)` proxies back into the worker itself.
-	"dev": { "host": "example.com" },
+	"dev": {
+		"host": "example.com"
+	},
 	"vars": {
-		// Your TinyTrack website id (Settings → Tracking). Public by design —
-		// script injection publishes it in every HTML page anyway.
-		"TINYTRACK_WEBSITE_ID": "",
-		// Optional. Defaults to the request hostname minus a leading "www.".
-		// REQUIRED when a Worker Route spans multiple subdomains, else sessions
-		// split per hostname.
-		"TINYTRACK_DOMAIN": "",
-		"INJECT_SCRIPT": "true",
-		// First-party paths the worker serves itself. Pick a neutral name
-		// (e.g. "/stats") for extra adblock resistance.
-		"TINYTRACK_PATH_PREFIX": "/_tinytrack"
-	}
+		"TINYTRACK_WEBSITE_ID": ""
+	},
+	"keep_vars": true,
+	"preview_urls": false
 }

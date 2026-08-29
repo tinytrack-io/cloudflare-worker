@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forwardBeacon } from '../src/beacon';
-import { API_URL, TEST_CF, configFor, mockFetch, trackCalls } from './helpers';
-
-const cfg = configFor();
+import { API_URL, TEST_CF, mockFetch, trackCalls } from './helpers';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,8 +23,7 @@ describe('forwardBeacon', () => {
 			[API_URL]: () => new Response('{"status":"ok"}', { headers: { 'content-type': 'application/json' } }),
 		});
 		const response = await forwardBeacon(
-			beaconRequest(JSON.stringify({ event: 'session_ping', domain: 'site.example', websiteId: 'wid_test' }), TEST_CF),
-			cfg
+			beaconRequest(JSON.stringify({ event: 'session_ping', domain: 'site.example', websiteId: 'wid_test' }), TEST_CF)
 		);
 
 		expect(response.status).toBe(200);
@@ -48,8 +45,7 @@ describe('forwardBeacon', () => {
 			beaconRequest(
 				JSON.stringify({ events: [{ event: 'page_view', country_iso: 'FR', city_name: 'Paris', latitude: '48.85' }] }),
 				TEST_CF
-			),
-			cfg
+			)
 		);
 
 		const forwarded = (await trackCalls(calls)[0].json()) as { events: Record<string, unknown>[] };
@@ -61,7 +57,7 @@ describe('forwardBeacon', () => {
 
 	it('survives undefined request.cf', async () => {
 		const { calls } = mockFetch({ [API_URL]: () => new Response('{}') });
-		const response = await forwardBeacon(beaconRequest(JSON.stringify({ event: 'page_view' })), cfg);
+		const response = await forwardBeacon(beaconRequest(JSON.stringify({ event: 'page_view' })));
 		expect(response.status).toBe(200);
 		const forwarded = (await trackCalls(calls)[0].json()) as { events: Record<string, unknown>[] };
 		expect('country_iso' in forwarded.events[0]).toBe(false);
@@ -71,14 +67,14 @@ describe('forwardBeacon', () => {
 		const { calls } = mockFetch({
 			[API_URL]: () => new Response('{"error":"events array is required"}', { status: 400 }),
 		});
-		const response = await forwardBeacon(beaconRequest('not-json{'), cfg);
+		const response = await forwardBeacon(beaconRequest('not-json{'));
 		expect(response.status).toBe(400);
 		expect(await trackCalls(calls)[0].text()).toBe('not-json{');
 	});
 
 	it('propagates upstream status', async () => {
 		mockFetch({ [API_URL]: () => new Response('{"error":"ClickHouse ingest failed"}', { status: 500 }) });
-		const response = await forwardBeacon(beaconRequest('{"event":"page_view"}'), cfg);
+		const response = await forwardBeacon(beaconRequest('{"event":"page_view"}'));
 		expect(response.status).toBe(500);
 	});
 
@@ -88,7 +84,7 @@ describe('forwardBeacon', () => {
 				throw new Error('connect timeout');
 			},
 		});
-		const response = await forwardBeacon(beaconRequest('{"event":"page_view"}'), cfg);
+		const response = await forwardBeacon(beaconRequest('{"event":"page_view"}'));
 		expect(response.status).toBe(502);
 		expect(await response.json()).toEqual({ error: 'upstream unavailable' });
 	});

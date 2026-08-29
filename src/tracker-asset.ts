@@ -1,4 +1,4 @@
-import { Config } from './config';
+import { TRACKER_UPSTREAM_URL } from './config';
 
 const UNAVAILABLE_BODY = '// tracker temporarily unavailable';
 
@@ -6,17 +6,18 @@ const UNAVAILABLE_BODY = '// tracker temporarily unavailable';
  * Serve tracker.js first-party, cached for an hour per colo via the Cache API.
  * The fresh Response gets explicit Cache-Control because cache.put refuses
  * non-cacheable responses; failures are never cached.
+ * `upstreamUrl` is overridable for tests only (cache isolation).
  */
-export async function serveTrackerAsset(cfg: Config, ctx: ExecutionContext): Promise<Response> {
+export async function serveTrackerAsset(ctx: ExecutionContext, upstreamUrl: string = TRACKER_UPSTREAM_URL): Promise<Response> {
 	const cache = caches.default;
-	const cacheKey = new Request(cfg.trackerUpstreamUrl);
+	const cacheKey = new Request(upstreamUrl);
 
 	const hit = await cache.match(cacheKey);
 	if (hit) return hit;
 
 	let upstream: Response;
 	try {
-		upstream = await fetch(cfg.trackerUpstreamUrl, { signal: AbortSignal.timeout(10000) });
+		upstream = await fetch(upstreamUrl, { signal: AbortSignal.timeout(10000) });
 	} catch {
 		return unavailable();
 	}

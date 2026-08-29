@@ -1,4 +1,5 @@
-import { Config } from './config';
+import { API_URL, Config } from './config';
+import { debugLog } from './debug';
 import { CfGeo } from './types';
 
 /**
@@ -35,10 +36,20 @@ export async function trackPageview(request: Request, cfg: Config): Promise<void
 	const ip = request.headers.get('cf-connecting-ip');
 	if (ip) headers['X-TinyTrack-IP'] = ip;
 
-	await fetch(cfg.apiUrl, {
+	debugLog(cfg.debug, 'sending pageview', { apiUrl: API_URL, event, headers });
+
+	const response = await fetch(API_URL, {
 		method: 'POST',
 		headers,
 		body: JSON.stringify({ events: [event] }),
 		signal: AbortSignal.timeout(5000),
 	});
+	if (response.ok) {
+		debugLog(cfg.debug, 'pageview succeeded', { status: response.status });
+	} else {
+		debugLog(cfg.debug, 'pageview failed', {
+			status: response.status,
+			body: await response.text().catch(() => '<unreadable>'),
+		});
+	}
 }

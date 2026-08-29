@@ -7,6 +7,8 @@ export interface Env {
 	INJECT_SCRIPT?: string;
 	/** First-party path prefix the worker serves itself. Default: "/_tinytrack". */
 	TINYTRACK_PATH_PREFIX?: string;
+	/** "true" enables step-by-step debug logging to the worker console. Default: "false". */
+	TINYTRACK_DEBUG?: string;
 }
 
 /** The subset of request.cf this worker reads. Absent in tests, mocked in wrangler dev. */

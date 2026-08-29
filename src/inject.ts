@@ -1,4 +1,5 @@
 import { Config } from './config';
+import { debugLog } from './debug';
 
 function escapeAttr(value: string): string {
 	return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -67,7 +68,10 @@ export function injectScript(response: Response, cfg: Config): Response {
 		.on('script', {
 			element(el) {
 				const src = el.getAttribute('src') || '';
-				if (src.includes('tracker.js')) injected = true;
+				if (src.includes('tracker.js')) {
+					if (!injected) debugLog(cfg.debug, 'suppressing script injection: page already has a tracker.js script', { src });
+					injected = true;
+				}
 			},
 		})
 		.on('head', {
