@@ -8,6 +8,7 @@ export interface Config {
 	scriptPath: string;
 	trackPath: string;
 	debug: boolean;
+	trackBots: boolean;
 }
 
 export const API_URL = 'https://tinytrack.io/api/track';
@@ -31,5 +32,6 @@ export function resolveConfig(env: Env, request: Request): Config {
 		scriptPath: prefix + '/tracker.js',
 		trackPath: prefix + '/track',
 		debug: env.TINYTRACK_DEBUG === 'true',
+		trackBots: env.TINYTRACK_TRACK_BOTS !== 'false',
 	};
 }

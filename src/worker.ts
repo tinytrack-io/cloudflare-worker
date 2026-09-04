@@ -1,3 +1,4 @@
+import { detectBot } from './bot-detection';
 import { resolveConfig } from './config';
 import { shouldTrackRequest, isHtmlDocumentResponse } from './request-filter';
 import { trackPageview } from './pageview';
@@ -77,10 +78,17 @@ export const TinyTrackWorker = {
 			return originResponse;
 		}
 
+		const bot = detectBot(request);
+		if (bot.bot) debugLog(dbg, 'request classified as bot', bot);
+		if (bot.bot && !cfg.trackBots) {
+			debugLog(dbg, 'skipping tracking and injection: bot filtered by TINYTRACK_TRACK_BOTS');
+			return originResponse;
+		}
+
 		if (cfg.websiteId) {
 			debugLog(dbg, 'queueing server-side pageview');
 			ctx.waitUntil(
-				trackPageview(request, cfg).catch((error) => {
+				trackPageview(request, cfg, bot).catch((error) => {
 					console.error('[TinyTrack] pageview tracking failed:', error);
 				})
 			);

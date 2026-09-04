@@ -58,5 +58,8 @@
     "typescript": "^6.0.3",
     "vitest": "^4.1.8",
     "wrangler": "^4.96.0"
+  },
+  "dependencies": {
+    "isbot": "^5.2.2"
   }
 }

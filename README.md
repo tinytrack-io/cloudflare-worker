@@ -81,6 +81,7 @@ Route patterns cannot match file extensions (`*.jpg` is invalid), only path pref
 | `INJECT_SCRIPT` | `"true"` | `"false"` = server-side pageviews only. |
 | `TINYTRACK_PATH_PREFIX` | `/_tinytrack` | First-party paths the worker serves itself. |
 | `TINYTRACK_DEBUG` | `"false"` | `"true"` = step-by-step debug logs for HTML document requests. |
+| `TINYTRACK_TRACK_BOTS` | `"true"` | `"false"` = detected bots are not tracked (and get no script injected). Default keeps tracking them, labeled, for crawler/AI analytics. |
 
 Only `TINYTRACK_WEBSITE_ID` is declared in `wrangler.jsonc`, so it is the only field shown on the one-click deploy setup page. The optional vars fall back to the defaults above; to override one, add it in **Workers & Pages → Settings → Variables** (kept across deploys, the config sets `keep_vars`) or to the `vars` block in `wrangler.jsonc`.
 
@@ -90,6 +91,17 @@ Only `TINYTRACK_WEBSITE_ID` is declared in `wrangler.jsonc`, so it is the only f
 - **Server-side:** one `page_view` per HTML request (any status). Static assets, `/api/`-style paths, prefetches, and non-GET requests are skipped.
 - **Client-side:** SPA navigations, outbound clicks, goals, scroll depth, session pings, custom events. The injected script skips the initial pageview, so there is no double counting.
 - Bots are recorded for crawler/AI analytics
+
+## Bot detection
+
+Every tracked pageview is classified at the edge and labeled with `bot`, `bot_verified`, and `bot_category` fields, combining:
+
+1. **Cloudflare verified bots** — `cf.verifiedBotCategory` (all plans) identifies crawlers Cloudflare has verified (Googlebot, Bingbot, AI crawlers, …) with their category; `cf.botManagement.verifiedBot` and the bot score are also used when the zone has the Bot Management add-on.
+2. **[isbot](https://github.com/omrilotan/isbot)** user-agent matching for self-declared bots (crawlers, HTTP libraries like `curl`/`python-requests`, monitoring tools). A missing User-Agent also counts as a bot.
+
+By default bots are still tracked (labeled) so crawler/AI analytics keep working. Set `TINYTRACK_TRACK_BOTS` to `"false"` to drop bot pageviews entirely and skip script injection for them.
+
+Neither signal catches a headless browser sending a perfect browser user-agent; blocking that class of traffic needs Cloudflare's own tooling ([Super Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/super-bot-fight-mode/) or Bot Management) in front of the worker.
 
 ## Troubleshooting
 

@@ -1,3 +1,4 @@
+import { BotDetection } from './bot-detection';
 import { API_URL, Config } from './config';
 import { debugLog } from './debug';
 import { CfGeo } from './types';
@@ -9,7 +10,7 @@ import { CfGeo } from './types';
  * real IP in X-TinyTrack-IP so /api/track derives the same visitor_id as
  * client-side beacons.
  */
-export async function trackPageview(request: Request, cfg: Config): Promise<void> {
+export async function trackPageview(request: Request, cfg: Config, bot?: BotDetection): Promise<void> {
 	const cf = request.cf as CfGeo | undefined;
 
 	const event: Record<string, unknown> = {
@@ -28,6 +29,13 @@ export async function trackPageview(request: Request, cfg: Config): Promise<void
 	};
 	if (cf?.latitude !== undefined) event.latitude = cf.latitude;
 	if (cf?.longitude !== undefined) event.longitude = cf.longitude;
+	if (bot !== undefined) {
+		// Edge classification travels with the event: the ingest endpoint can't
+		// see cf.verifiedBotCategory for the visitor's request.
+		event.bot = bot.bot;
+		if (bot.verified) event.bot_verified = true;
+		if (bot.category) event.bot_category = bot.category;
+	}
 
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
