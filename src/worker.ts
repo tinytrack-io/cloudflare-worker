@@ -1,6 +1,6 @@
 import { resolveConfig } from './config';
+import { trackServerRequest } from './server-request';
 import { shouldTrackRequest, isHtmlDocumentResponse } from './request-filter';
-import { trackPageview } from './pageview';
 import { injectScript, isRewritableCharset } from './inject';
 import { forwardBeacon } from './beacon';
 import { serveTrackerAsset } from './tracker-asset';
@@ -56,6 +56,7 @@ export const TinyTrackWorker = {
 			debugLog(dbg, 'env vars', {
 				TINYTRACK_WEBSITE_ID: env.TINYTRACK_WEBSITE_ID,
 				TINYTRACK_DOMAIN: env.TINYTRACK_DOMAIN,
+				TINYTRACK_SERVER_REQUESTS: env.TINYTRACK_SERVER_REQUESTS,
 				INJECT_SCRIPT: env.INJECT_SCRIPT,
 				TINYTRACK_PATH_PREFIX: env.TINYTRACK_PATH_PREFIX,
 				TINYTRACK_DEBUG: env.TINYTRACK_DEBUG,
@@ -63,6 +64,7 @@ export const TinyTrackWorker = {
 			debugLog(dbg, 'config resolved', {
 				websiteId: cfg.websiteId,
 				domain: cfg.domain,
+				serverRequests: cfg.serverRequests,
 				inject: cfg.inject,
 				prefix: cfg.prefix,
 			});
@@ -77,15 +79,13 @@ export const TinyTrackWorker = {
 			return originResponse;
 		}
 
-		if (cfg.websiteId) {
-			debugLog(dbg, 'queueing server-side pageview');
+		if (cfg.websiteId && cfg.serverRequests) {
+			debugLog(dbg, 'queueing server_request');
 			ctx.waitUntil(
-				trackPageview(request, cfg).catch((error) => {
-					console.error('[TinyTrack] pageview tracking failed:', error);
+				trackServerRequest(request, cfg).catch((error: unknown) => {
+					console.error('[TinyTrack] server_request failed:', error instanceof Error ? error.message : 'unknown error');
 				})
 			);
-		} else {
-			debugLog(dbg, 'skipping server-side pageview: no website id configured');
 		}
 
 		if (!cfg.inject || !cfg.websiteId) {

@@ -22,7 +22,7 @@ describe('injectScript', () => {
 		expect(out).toContain('data-domain="site.example"');
 		expect(out).toContain('data-website-id="wid_test"');
 		expect(out).toContain('data-api="/_tinytrack/track"');
-		expect(out).toContain('data-skip-initial="true"');
+		expect(out).not.toContain('data-skip-initial');
 		expect(out).toContain('data-allow-localhost="true"');
 	});
 
@@ -41,7 +41,7 @@ describe('injectScript', () => {
 
 	it('injects exactly once when head and body both exist', async () => {
 		const out = await inject('<html><head></head><body></body></html>');
-		expect(out.match(/data-skip-initial/g)?.length).toBe(1);
+		expect(out.match(/src="\/_tinytrack\/tracker.js"/g)?.length).toBe(1);
 	});
 
 	it('skips injection when a tracker.js snippet is already present in head', async () => {

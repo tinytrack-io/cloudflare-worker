@@ -18,6 +18,14 @@ function beaconRequest(body: string, cf?: Record<string, unknown>): Request {
 }
 
 describe('forwardBeacon', () => {
+	it.each([{ event: 'server_request' }, { events: [{ event: 'page_view' }, { event: 'server_request' }] }])(
+		'rejects reserved server observations submitted as browser beacons: %j', async (body) => {
+			const { calls } = mockFetch({});
+			const response = await forwardBeacon(beaconRequest(JSON.stringify(body), TEST_CF));
+			expect(response.status).toBe(400);
+			expect(trackCalls(calls)).toHaveLength(0);
+		}
+	);
 	it('normalizes a single object to a batch and enriches missing geo', async () => {
 		const { calls } = mockFetch({
 			[API_URL]: () => new Response('{"status":"ok"}', { headers: { 'content-type': 'application/json' } }),
@@ -37,6 +45,7 @@ describe('forwardBeacon', () => {
 		expect(forwarded.events[0].latitude).toBe(TEST_CF.latitude);
 		expect(posts[0].headers.get('x-tinytrack-ip')).toBe('198.51.100.4');
 		expect(posts[0].headers.get('user-agent')).toBe('Mozilla/5.0 Browser');
+		expect(posts[0].headers.get('x-tinytrack-proxy')).toBe('cloudflare');
 	});
 
 	it('keeps client-supplied geo when present', async () => {

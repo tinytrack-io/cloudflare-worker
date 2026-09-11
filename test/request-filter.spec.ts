@@ -8,6 +8,24 @@ function req(path: string, init: RequestInit & { cf?: Record<string, unknown> } 
 }
 
 describe('shouldTrackRequest', () => {
+	it.each([undefined, '', '*/*', 'text/html', 'application/json', 'text/html;q=0', '*/*;q=0'])(
+		'observes eligible requests regardless of Accept: %s', (accept) => {
+			expect(shouldTrackRequest(req('/article', { headers: accept === undefined ? {} : { accept } }), PREFIX)).toBe(true);
+		}
+	);
+
+	it.each<Record<string, string>>([
+		{ rsc: '1' }, { 'next-router-prefetch': '1' }, { 'next-router-segment-prefetch': '/_tree' },
+		{ 'x-middleware-prefetch': '1' }, { 'x-nextjs-data': '1' }, { 'next-router-state-tree': '[]' },
+		{ 'next-action': 'action' }, { purpose: 'prerender' }, { 'sec-purpose': 'navigate', purpose: 'prefetch' },
+	])('skips framework data and speculative requests: %j', (headers) => {
+		expect(shouldTrackRequest(req('/article', { headers }), PREFIX)).toBe(false);
+	});
+
+	it('skips RSC query requests while allowing ordinary query parameters', () => {
+		expect(shouldTrackRequest(req('/article?_rsc=abc'), PREFIX)).toBe(false);
+		expect(shouldTrackRequest(req('/article?utm_source=test'), PREFIX)).toBe(true);
+	});
 	it('tracks a plain document GET', () => {
 		expect(shouldTrackRequest(req('/'), PREFIX)).toBe(true);
 		expect(shouldTrackRequest(req('/pricing'), PREFIX)).toBe(true);
@@ -27,7 +45,7 @@ describe('shouldTrackRequest', () => {
 
 	it('skips every static extension', () => {
 		const extensions = [
-			'css', 'js', 'mjs', 'map', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'avif', 'svg', 'ico',
+			'css', 'js', 'mjs', 'cjs', 'map', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'avif', 'svg', 'ico',
 			'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mov', 'mp3', 'wav', 'ogg', 'pdf',
 			'zip', 'gz', 'br', 'rar', '7z', 'tar', 'json', 'xml', 'txt', 'webmanifest', 'wasm',
 		];
@@ -38,7 +56,7 @@ describe('shouldTrackRequest', () => {
 	});
 
 	it('skips API-ish prefixes and SvelteKit data requests', () => {
-		for (const path of ['/api/track', '/_next/data/x', '/_app/immutable/x', '/.well-known/x', '/cdn-cgi/x']) {
+		for (const path of ['/api', '/_next', '/_app', '/.well-known', '/cdn-cgi', '/api/track', '/_next/data/x', '/_app/immutable/x', '/.well-known/x', '/cdn-cgi/x']) {
 			expect(shouldTrackRequest(req(path), PREFIX)).toBe(false);
 		}
 		expect(shouldTrackRequest(req('/blog/__data.json'), PREFIX)).toBe(false);

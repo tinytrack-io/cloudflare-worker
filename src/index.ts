@@ -14,6 +14,8 @@ export { TinyTrackWorker } from './worker';
 export { resolveConfig } from './config';
 export type { Config } from './config';
 export { shouldTrackRequest, isHtmlDocumentResponse } from './request-filter';
+export { trackServerRequest } from './server-request';
+/** @deprecated Use trackServerRequest. This alias emits server_request, never page_view. */
 export { trackPageview } from './pageview';
 export { injectScript, buildScriptTag, extractScriptNonce, isRewritableCharset } from './inject';
 export { forwardBeacon } from './beacon';

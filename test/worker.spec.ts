@@ -31,7 +31,44 @@ async function run(request: Request, env = testEnv) {
 }
 
 describe('TinyTrackWorker', () => {
-	it('injects the script and tracks one pageview for an HTML 200', async () => {
+	it('disables server observations independently of browser tracker injection', async () => {
+		const { calls } = mockFetch({ [`${SITE}/`]: htmlRoute() });
+		const { response, ctx } = await run(documentRequest('/'), { ...testEnv, TINYTRACK_SERVER_REQUESTS: 'false' });
+		const body = await response.text();
+		await waitOnExecutionContext(ctx);
+		expect(body).toContain('src="/_tinytrack/tracker.js"');
+		expect(body).not.toContain('data-skip-initial');
+		expect(trackCalls(calls)).toHaveLength(0);
+	});
+
+	it.each(['Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36', 'Googlebot/2.1', 'GPTBot/1.0', 'UnknownCrawler/1.0'])(
+		'observes %s for central classification even without Fetch Metadata or HTML Accept', async (ua) => {
+			const { calls } = mockFetch({ [`${SITE}/article`]: htmlRoute(), [API_URL]: okTrack });
+			const { response, ctx } = await run(new Request(`${SITE}/article`, { headers: { 'user-agent': ua, accept: 'application/json' } }));
+			await response.text();
+			await waitOnExecutionContext(ctx);
+			expect(await trackedEvents(calls)).toEqual([expect.objectContaining({ event: 'server_request' })]);
+			expect(trackCalls(calls)[0].headers.get('user-agent')).toBe(ua);
+		}
+	);
+
+	it('delivers observations in the background without delaying the page response', async () => {
+		let finish!: (response: Response) => void;
+		mockFetch({ [`${SITE}/`]: htmlRoute(), [API_URL]: () => new Promise(resolve => { finish = resolve; }) });
+		const { response, ctx } = await run(documentRequest('/'));
+		expect(await response.text()).toContain('tracker.js');
+		finish(new Response(null, { status: 204 }));
+		await waitOnExecutionContext(ctx);
+	});
+
+	it.each<Record<string, string>>([{ rsc: '1' }, { 'next-router-prefetch': '1' }, { purpose: 'prerender' }])('passes framework/speculative requests through without observations or injection: %j', async headers => {
+		const { calls } = mockFetch({ [`${SITE}/article`]: htmlRoute() });
+		const { response, ctx } = await run(documentRequest('/article', { headers }));
+		expect(await response.text()).toBe(HTML);
+		await waitOnExecutionContext(ctx);
+		expect(trackCalls(calls)).toHaveLength(0);
+	});
+	it('injects the browser tracker and sends one server observation for an HTML 200', async () => {
 		const { calls } = mockFetch({ [`${SITE}/`]: htmlRoute(), [API_URL]: okTrack });
 
 		const { response, ctx } = await run(documentRequest('/'));
@@ -39,19 +76,18 @@ describe('TinyTrackWorker', () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(200);
-		expect(body).toContain('data-skip-initial="true"');
+		expect(body).not.toContain('data-skip-initial');
 		expect(body).toContain('src="/_tinytrack/tracker.js"');
-
-		const posts = trackCalls(calls);
-		expect(posts.length).toBe(1);
-		const payload = (await posts[0].json()) as { events: Record<string, unknown>[] };
-		expect(payload.events[0].event).toBe('page_view');
-		expect(payload.events[0].url).toBe(`${SITE}/`);
-		expect(posts[0].headers.get('x-tinytrack-ip')).toBe('203.0.113.10');
-		expect(posts[0].headers.get('user-agent')).toBe('Mozilla/5.0 TestBrowser');
+		expect(trackCalls(calls).length).toBe(1);
+		expect(await trackedEvents(calls)).toEqual([{
+			domain: 'site.example', websiteId: 'wid_test', event: 'server_request', name: 'server_request',
+			url: `${SITE}/`, referrer: '', languages: '',
+		}]);
+		expect(trackCalls(calls)[0].headers.get('x-tinytrack-ip')).toBe('203.0.113.10');
+		expect(trackCalls(calls)[0].headers.get('user-agent')).toBe('Mozilla/5.0 TestBrowser');
 	});
 
-	it('tracks but does NOT inject an HTML 404 (snippet parity)', async () => {
+	it('observes an HTML 404 without injecting the script', async () => {
 		const { calls } = mockFetch({
 			[`${SITE}/missing`]: htmlRoute('<html><head></head><body>not found</body></html>', 404),
 			[API_URL]: okTrack,
@@ -62,7 +98,7 @@ describe('TinyTrackWorker', () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(404);
-		expect(body).not.toContain('data-skip-initial');
+		expect(body).not.toContain('tracker.js');
 		expect(trackCalls(calls).length).toBe(1);
 	});
 
@@ -94,7 +130,7 @@ describe('TinyTrackWorker', () => {
 		expect(trackCalls(calls).length).toBe(0);
 	});
 
-	it('skips injection for non-UTF-8 pages but still tracks', async () => {
+	it('observes non-UTF-8 HTML pages without rewriting them', async () => {
 		const { calls } = mockFetch({
 			[`${SITE}/sjis`]: htmlRoute('<html><head></head><body>x</body></html>', 200, {
 				'content-type': 'text/html; charset=shift_jis',
@@ -106,11 +142,11 @@ describe('TinyTrackWorker', () => {
 		const body = await response.text();
 		await waitOnExecutionContext(ctx);
 
-		expect(body).not.toContain('data-skip-initial');
+		expect(body).not.toContain('tracker.js');
 		expect(trackCalls(calls).length).toBe(1);
 	});
 
-	it('tracks without rewriting when INJECT_SCRIPT=false', async () => {
+	it('observes HTML without rewriting it when INJECT_SCRIPT=false', async () => {
 		const { calls } = mockFetch({ [`${SITE}/`]: htmlRoute(), [API_URL]: okTrack });
 
 		const { response, ctx } = await run(documentRequest('/'), { ...testEnv, INJECT_SCRIPT: 'false' });
@@ -134,7 +170,7 @@ describe('TinyTrackWorker', () => {
 	});
 
 	it('survives an unreachable ingest API without affecting the visitor', async () => {
-		mockFetch({
+		const { calls } = mockFetch({
 			[`${SITE}/`]: htmlRoute(),
 			[API_URL]: () => {
 				throw new Error('down');
@@ -146,10 +182,11 @@ describe('TinyTrackWorker', () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(200);
-		expect(body).toContain('data-skip-initial');
+		expect(body).toContain('src="/_tinytrack/tracker.js"');
+		expect(trackCalls(calls).length).toBe(1);
 	});
 
-	it('forwards first-party beacons with enrichment', async () => {
+	it.each(['page_view', 'external_link'])('forwards first-party %s beacons with enrichment', async (event) => {
 		const { calls } = mockFetch({ [API_URL]: okTrack });
 
 		const { response, ctx } = await run(
@@ -160,7 +197,7 @@ describe('TinyTrackWorker', () => {
 					'user-agent': 'Mozilla/5.0 TestBrowser',
 					'cf-connecting-ip': '203.0.113.10',
 				},
-				body: JSON.stringify({ event: 'external_link', domain: 'site.example', websiteId: 'wid_test' }),
+				body: JSON.stringify({ event, domain: 'site.example', websiteId: 'wid_test' }),
 				cf: TEST_CF,
 			})
 		);
@@ -168,6 +205,8 @@ describe('TinyTrackWorker', () => {
 
 		expect(response.status).toBe(200);
 		const events = await trackedEvents(calls);
+		expect(events).toHaveLength(1);
+		expect(events[0].event).toBe(event);
 		expect(events[0].country_iso).toBe('DE');
 		expect(trackCalls(calls)[0].headers.get('x-tinytrack-ip')).toBe('203.0.113.10');
 	});

@@ -3,6 +3,7 @@ import { Env } from './types';
 export interface Config {
 	websiteId: string;
 	domain: string;
+	serverRequests: boolean;
 	inject: boolean;
 	prefix: string;
 	scriptPath: string;
@@ -26,6 +27,7 @@ export function resolveConfig(env: Env, request: Request): Config {
 	return {
 		websiteId: env.TINYTRACK_WEBSITE_ID || '',
 		domain: env.TINYTRACK_DOMAIN || hostname.replace(/^www\./, ''),
+		serverRequests: env.TINYTRACK_SERVER_REQUESTS !== 'false',
 		inject: env.INJECT_SCRIPT !== 'false',
 		prefix,
 		scriptPath: prefix + '/tracker.js',

@@ -20,6 +20,12 @@ export async function forwardBeacon(request: Request): Promise<Response> {
 		for (const item of events) {
 			if (!item || typeof item !== 'object') continue;
 			const event = item as Record<string, unknown>;
+			if (event.event === 'server_request') {
+				return new Response(JSON.stringify({ error: 'server_request is reserved for the server' }), {
+					status: 400,
+					headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+				});
+			}
 			if (!event.country_iso && cf?.country) event.country_iso = cf.country;
 			if (!event.region && cf?.region) event.region = cf.region;
 			if (!event.city_name && cf?.city) event.city_name = cf.city;
@@ -34,6 +40,7 @@ export async function forwardBeacon(request: Request): Promise<Response> {
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
 		'User-Agent': request.headers.get('user-agent') || '',
+		'X-TinyTrack-Proxy': 'cloudflare',
 	};
 	const ip = request.headers.get('cf-connecting-ip');
 	if (ip) headers['X-TinyTrack-IP'] = ip;

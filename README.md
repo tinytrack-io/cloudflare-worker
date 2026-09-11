@@ -2,7 +2,7 @@
 
 [TinyTrack](https://tinytrack.io) analytics worker for Cloudflare based deployments.
 
-A transparent proxy that counts pageviews server-side, auto-injects the TinyTrack script, and serves the tracker and beacons first-party.
+A transparent proxy that sends server observations for crawler and AI bot analytics, auto-injects the TinyTrack browser script, and serves the tracker and beacons first-party.
 
 ## Install
 
@@ -78,22 +78,16 @@ Route patterns cannot match file extensions (`*.jpg` is invalid), only path pref
 |---|---|---|
 | `TINYTRACK_WEBSITE_ID` | (none) | **Required.** Public by design. |
 | `TINYTRACK_DOMAIN` | request hostname minus `www.` | **Set explicitly when your route spans multiple subdomains**, or sessions split. |
-| `INJECT_SCRIPT` | `"true"` | `"false"` = server-side pageviews only. |
+| `TINYTRACK_SERVER_REQUESTS` | `"true"` | `"false"` disables server observations while keeping browser tracking available. |
+| `INJECT_SCRIPT` | `"true"` | `"false"` disables automatic script injection; server observations remain enabled. |
 | `TINYTRACK_PATH_PREFIX` | `/_tinytrack` | First-party paths the worker serves itself. |
 | `TINYTRACK_DEBUG` | `"false"` | `"true"` = step-by-step debug logs for HTML document requests. |
 
 Only `TINYTRACK_WEBSITE_ID` is declared in `wrangler.jsonc`, so it is the only field shown on the one-click deploy setup page. The optional vars fall back to the defaults above; to override one, add it in **Workers & Pages → Settings → Variables** (kept across deploys, the config sets `keep_vars`) or to the `vars` block in `wrangler.jsonc`.
 
-
-## What gets tracked
-
-- **Server-side:** one `page_view` per HTML request (any status). Static assets, `/api/`-style paths, prefetches, and non-GET requests are skipped.
-- **Client-side:** SPA navigations, outbound clicks, goals, scroll depth, session pings, custom events. The injected script skips the initial pageview, so there is no double counting.
-- Bots are recorded for crawler/AI analytics
-
 ## Troubleshooting
 
-- `npx wrangler tail` shows live logs; pageview failures log as `[TinyTrack] pageview tracking failed`.
+- `npx wrangler tail` shows live logs; server observation failures log as `[TinyTrack] server_request failed`.
 - No data? Check the route covers the page and `TINYTRACK_WEBSITE_ID` is set.
 - Client events missing? Check the browser console for `/_tinytrack/tracker.js` (usually CSP or a leftover manual snippet).
 

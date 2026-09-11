@@ -38,8 +38,6 @@ export function buildScriptTag(cfg: Config, nonce: string | null): string {
 		`data-domain="${escapeAttr(cfg.domain)}"`,
 		`data-website-id="${escapeAttr(cfg.websiteId)}"`,
 		`data-api="${escapeAttr(cfg.trackPath)}"`,
-		// The server-side proxy already counted this document request.
-		'data-skip-initial="true"',
 		// Prod pages only reach the worker via zone routes (never localhost);
 		// this keeps `wrangler dev` E2E working, where tracker.js would
 		// otherwise refuse to run.
